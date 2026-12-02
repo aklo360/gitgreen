@@ -1,8 +1,8 @@
 # Git Green
 
-Paint your GitHub contribution graph. Git Green writes backdated commits into a repo of your own, so your graph shows your name, a whole year of green, a gradient or a wave.
+Paint your GitHub contribution graph. Git Green writes backdated commits into a repo of your own, so your graph shows your name, a whole year of green, a gradient, smiley faces and more.
 
-![The four modes on one real graph: text, max, gradient, wave](docs/modes.png)
+![AKLO painted on a real graph](docs/modes/text.png)
 
 ## Use
 
@@ -26,12 +26,24 @@ GitHub can take a while to show new contributions, from minutes to a day.
 
 ## Modes
 
+Pick one with `--mode`. Each picture is the mode on the same real graph.
+
 | Mode | What it draws |
 |---|---|
-| `text` | Your word in the brightest green on a light-green year. A to Z, 0 to 9 and spaces, up to 8 characters. |
-| `max` | Every day in the brightest green. |
-| `gradient` | Light to bright, left to right. |
-| `wave` | Diagonal waves through the four greens. |
+| `text` | Your word in the brightest green on a light-green year. A to Z, 0 to 9 and spaces, up to 8 characters.<br>![text](docs/modes/text.png) |
+| `max` | Every day in the brightest green.<br>![max](docs/modes/max.png) |
+| `gradient` | Light to bright, left to right.<br>![gradient](docs/modes/gradient.png) |
+| `wave` | Diagonal waves through the four greens.<br>![wave](docs/modes/wave.png) |
+| `stripes` | Diagonal stripes stepping through the four greens.<br>![stripes](docs/modes/stripes.png) |
+| `checker` | A checkerboard of bright and light days.<br>![checker](docs/modes/checker.png) |
+| `random` | Every day a random green. `--seed N` draws another; the same seed gives the same picture.<br>![random](docs/modes/random.png) |
+| `pulse` | A heartbeat line across the year.<br>![pulse](docs/modes/pulse.png) |
+| `flowers` | A row of little flowers.<br>![flowers](docs/modes/flowers.png) |
+| `smileys` | A row of smiley faces.<br>![smileys](docs/modes/smileys.png) |
+| `hearts` | A row of hearts.<br>![hearts](docs/modes/hearts.png) |
+| `stars` | A row of stars.<br>![stars](docs/modes/stars.png) |
+| `diamonds` | A row of diamonds, bright at the edges.<br>![diamonds](docs/modes/diamonds.png) |
+| `mix` | Flowers, smileys, hearts, stars and diamonds, side by side.<br>![mix](docs/modes/mix.png) |
 
 ## How it works
 

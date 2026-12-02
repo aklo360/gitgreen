@@ -4,8 +4,8 @@
 //   gitgreen plan  --mode text --text AKLO [--repo DIR]   what it would do, plus a before/after preview PNG
 //   gitgreen paint --mode text --text AKLO --repo DIR     writes the canvas history into DIR (never pushes)
 //
-// Modes: text (your word in the brightest green on a light-green year), max (the whole year in the brightest green),
-// gradient (light to bright, left to right), wave (diagonal waves through the four greens).
+// Modes are in patterns.ts: text, max, gradient, wave, stripes, checker, random, pulse, flowers, smileys, hearts, stars,
+// diamonds, mix. `gitgreen` with no arguments lists them.
 //
 // It reads your graph with `gh`, signed in as you, so private contributions count. The canvas is a separate repo whose
 // whole history this tool owns: each run rebuilds it with fixed dates, text and author, so the same graph gives the
@@ -16,9 +16,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { deflateSync, crc32 } from "node:zlib";
+import { MODES, MODE_NOTES, levels, type Mode } from "./patterns.ts";
 
-const MODES = ["text", "max", "gradient", "wave"] as const;
-type Mode = (typeof MODES)[number];
 type Cell = { date: string; count: number; x: number; y: number; other: number; level: number; add: number };
 
 const args = process.argv.slice(2);
@@ -27,53 +26,15 @@ const opt = (name: string) => { const i = args.indexOf(`--${name}`); return i >=
 const text = (opt("text") ?? "").toUpperCase();
 const mode = (opt("mode") ?? (text ? "text" : "")) as Mode;
 const repo = opt("repo");
+const seed = Number(opt("seed") ?? 1);
 
-const USAGE = `gitgreen plan|paint --mode text|max|gradient|wave [--text WORD] [--repo DIR]
+const USAGE = `gitgreen plan|paint --mode MODE [--text WORD] [--seed N] [--repo DIR]
 
   plan    reads your graph and writes a before/after preview (DIR/gitgreen-preview.png, or ./)
   paint   rebuilds the canvas repo in DIR; push it yourself: git -C DIR push -f origin main
 
-  text      WORD in the brightest green on a light-green year (A-Z, 0-9, space; up to 8 characters)
-  max       every day in the brightest green
-  gradient  light to bright, left to right
-  wave      diagonal waves through the four greens`;
-
-// ---- a 5x7 pixel font, one string per row
-const FONT: Record<string, string[]> = {
-  A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"], B: ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
-  C: [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."], D: ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
-  E: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"], F: ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
-  G: [".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".####"], H: ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
-  I: [".###.", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."], J: ["..###", "...#.", "...#.", "...#.", "...#.", "#..#.", ".##.."],
-  K: ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"], L: ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
-  M: ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"], N: ["#...#", "#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#"],
-  O: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."], P: ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
-  Q: [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"], R: ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
-  S: [".####", "#....", "#....", ".###.", "....#", "....#", "####."], T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
-  U: ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."], V: ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
-  W: ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "#.#.#", ".#.#."], X: ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
-  Y: ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."], Z: ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
-  "0": [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."], "1": ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."],
-  "2": [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"], "3": ["####.", "....#", "....#", ".###.", "....#", "....#", "####."],
-  "4": ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."], "5": ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
-  "6": [".###.", "#....", "#....", "####.", "#...#", "#...#", ".###."], "7": ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
-  "8": [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."], "9": [".###.", "#...#", "#...#", ".####", "....#", "....#", ".###."],
-  " ": ["...", "...", "...", "...", "...", "...", "..."],
-};
-// a letter open on its right (L, F, T, J: one square or none in its last column) sits a square closer to the next
-const openRight = (g: string[]) => g.filter((line) => line.at(-1) === "#").length <= 1;
-function bitmap(s: string, gap: number): boolean[][] {     // 7 rows (Sunday..Saturday) x width
-  const rows: boolean[][] = Array.from({ length: 7 }, () => []);
-  [...s].forEach((ch, i) => {
-    const g = FONT[ch];
-    if (!g) throw new Error(`no glyph for "${ch}": use A-Z, 0-9 and spaces`);
-    const prev = FONT[[...s][i - 1]];
-    const kern = prev && ch !== " " && [...s][i - 1] !== " " && openRight(prev) ? 1 : 0;
-    if (i) rows.forEach((r) => r.push(...Array(Math.max(1, gap - kern)).fill(false)));
-    g.forEach((line, y) => rows[y].push(...[...line].map((c) => c === "#")));
-  });
-  return rows;
-}
+modes:
+${MODES.map((m) => `  ${m.padEnd(9)} ${MODE_NOTES[m]}`).join("\n")}`;
 
 // ---- the graph as GitHub has it now
 function sh(file: string, a: string[], input?: string) { return execFileSync(file, a, { encoding: "utf8", input, maxBuffer: 1 << 28 }); }
@@ -99,24 +60,11 @@ function canvasCounts(dir: string | undefined): Map<string, number> {   // the c
   return m;
 }
 
-// ---- which green each day should be, 1 (lightest) to 4 (brightest)
-function levels(W: number, full: number, firstShort: boolean): (x: number, y: number) => number {
-  if (mode === "max") return () => 4;
-  if (mode === "gradient") return (x) => 1 + Math.min(3, Math.floor((4 * x) / W));
-  if (mode === "wave") return (x, y) => 1 + Math.min(3, Math.floor(4 * (0.5 + 0.5 * Math.sin(2 * Math.PI * (x / 13 + y / 9)))));
-  if (!text.trim()) throw new Error("text mode needs --text WORD");
-  let bmp = bitmap(text, 2);
-  if (bmp[0].length > full) bmp = bitmap(text, 1);                        // tighten the spacing before giving up
-  if (bmp[0].length > full) throw new Error(`"${text}" is too long: up to 8 characters fit in a year`);
-  const tw = bmp[0].length, x0 = Math.floor((full - tw) / 2) + (firstShort ? 1 : 0);   // centred on the full weeks
-  return (x, y) => (x - x0 >= 0 && x - x0 < tw && bmp[y][x - x0] ? 4 : 1);
-}
-
 // ---- how many canvas commits each day needs
 function plan() {
   const cal = calendar(), mine = canvasCounts(repo);
   const W = cal.weeks.length, full = cal.weeks.filter((w) => w.length === 7).length;
-  const lv = levels(W, full, cal.weeks[0].length < 7);
+  const lv = levels(mode, { text, seed }, W, full, cal.weeks[0].length < 7);
   const cells: Cell[] = cal.weeks.flatMap((w, x) => w.map((d, i) => {
     const y = 7 - w.length + i;                                              // a short first week lacks its early days
     return { ...d, x, y, other: Math.max(0, d.count - (mine.get(d.date) ?? 0)), level: lv(x, y), add: 0 };
@@ -161,7 +109,7 @@ function paint(p: ReturnType<typeof plan>) {
   mkdirSync(repo, { recursive: true });
   if (!existsSync(`${repo}/.git`)) sh("git", ["-C", repo, "init", "-q", "-b", "main"]);
   const who = `${p.cal.login} <${p.cal.id}+${p.cal.login}@users.noreply.github.com>`;
-  const label = mode === "text" ? text : mode;
+  const label = mode === "text" ? text : mode === "random" ? `random ${seed}` : mode;
   const parts: string[] = [];
   for (const c of [...p.cells].sort((a, b) => a.date.localeCompare(b.date))) for (let k = 0; k < c.add; k++) {
     const t = Math.floor(Date.parse(`${c.date}T12:00:00Z`) / 1000) + k;     // one second apart, same day in every zone

@@ -4,25 +4,40 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { deflateSync, crc32 } from "node:zlib";
-var MODES = ["text", "max", "gradient", "wave"];
-var args = process.argv.slice(2);
-var cmd = args[0];
-var opt = (name) => {
-  const i = args.indexOf(`--${name}`);
-  return i >= 0 ? args[i + 1] : undefined;
+
+// src/patterns.ts
+var MODES = [
+  "text",
+  "max",
+  "gradient",
+  "wave",
+  "stripes",
+  "checker",
+  "random",
+  "pulse",
+  "flowers",
+  "smileys",
+  "hearts",
+  "stars",
+  "diamonds",
+  "mix"
+];
+var MODE_NOTES = {
+  text: "your word in the brightest green on a light-green year (A-Z, 0-9, space; up to 8 characters)",
+  max: "every day in the brightest green",
+  gradient: "light to bright, left to right",
+  wave: "diagonal waves through the four greens",
+  stripes: "diagonal stripes stepping through the four greens",
+  checker: "a checkerboard of bright and light days",
+  random: "every day a random green (--seed N for another draw)",
+  pulse: "a heartbeat line across the year",
+  flowers: "a row of little flowers",
+  smileys: "a row of smiley faces",
+  hearts: "a row of hearts",
+  stars: "a row of stars",
+  diamonds: "a row of diamonds, bright at the edges",
+  mix: "flowers, smileys, hearts, stars and diamonds, side by side"
 };
-var text = (opt("text") ?? "").toUpperCase();
-var mode = opt("mode") ?? (text ? "text" : "");
-var repo = opt("repo");
-var USAGE = `gitgreen plan|paint --mode text|max|gradient|wave [--text WORD] [--repo DIR]
-
-  plan    reads your graph and writes a before/after preview (DIR/gitgreen-preview.png, or ./)
-  paint   rebuilds the canvas repo in DIR; push it yourself: git -C DIR push -f origin main
-
-  text      WORD in the brightest green on a light-green year (A-Z, 0-9, space; up to 8 characters)
-  max       every day in the brightest green
-  gradient  light to bright, left to right
-  wave      diagonal waves through the four greens`;
 var FONT = {
   A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
   B: ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
@@ -65,18 +80,125 @@ var FONT = {
 var openRight = (g) => g.filter((line) => line.at(-1) === "#").length <= 1;
 function bitmap(s, gap) {
   const rows = Array.from({ length: 7 }, () => []);
-  [...s].forEach((ch, i) => {
+  const chars = [...s];
+  chars.forEach((ch, i) => {
     const g = FONT[ch];
     if (!g)
       throw new Error(`no glyph for "${ch}": use A-Z, 0-9 and spaces`);
-    const prev = FONT[[...s][i - 1]];
-    const kern = prev && ch !== " " && [...s][i - 1] !== " " && openRight(prev) ? 1 : 0;
+    const prev = FONT[chars[i - 1]];
+    const kern = prev && ch !== " " && chars[i - 1] !== " " && openRight(prev) ? 1 : 0;
     if (i)
       rows.forEach((r) => r.push(...Array(Math.max(1, gap - kern)).fill(false)));
     g.forEach((line, y) => rows[y].push(...[...line].map((c) => c === "#")));
   });
   return rows;
 }
+var SPRITES = {
+  flower: [".4.4.", "44244", ".4.4.", "..3..", "3.3.3", ".333.", "..3.."],
+  smiley: ["..444..", ".44444.", "4414144", "4444444", "4144414", ".41114.", "..444.."],
+  heart: [".......", ".44.44.", "4444444", "4444444", ".44444.", "..444..", "...4..."],
+  star: ["...4...", "..444..", "4444444", ".44444.", "..444..", ".44.44.", ".4...4."],
+  diamond: ["...4...", "..434..", ".43234.", "4321234", ".43234.", "..434..", "...4..."]
+};
+var ROWS = {
+  flowers: ["flower"],
+  smileys: ["smiley"],
+  hearts: ["heart"],
+  stars: ["star"],
+  diamonds: ["diamond"],
+  mix: ["flower", "smiley", "heart", "star", "diamond"]
+};
+function sprites(names, full, shift) {
+  const placed = [];
+  let w = 0;
+  for (let k = 0;; k++) {
+    const g = SPRITES[names[k % names.length]], at = placed.length ? w + 2 : 0;
+    if (at + g[0].length > full)
+      break;
+    placed.push({ g, x: at });
+    w = at + g[0].length;
+  }
+  const x0 = Math.floor((full - w) / 2) + shift;
+  return (x, y) => {
+    for (const s of placed) {
+      const dx = x - x0 - s.x;
+      if (dx >= 0 && dx < s.g[0].length) {
+        const c = s.g[y][dx];
+        return c === "." ? 1 : Number(c);
+      }
+    }
+    return 1;
+  };
+}
+function mulberry32(seed) {
+  return () => {
+    seed = seed + 1831565813 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function levels(mode, o, W, full, firstShort) {
+  const shift = firstShort ? 1 : 0;
+  switch (mode) {
+    case "max":
+      return () => 4;
+    case "gradient":
+      return (x) => 1 + Math.min(3, Math.floor(4 * x / W));
+    case "wave":
+      return (x, y) => 1 + Math.min(3, Math.floor(4 * (0.5 + 0.5 * Math.sin(2 * Math.PI * (x / 13 + y / 9)))));
+    case "stripes":
+      return (x, y) => 1 + (x + y) % 4;
+    case "checker":
+      return (x, y) => (x + y) % 2 ? 1 : 4;
+    case "random": {
+      const r = mulberry32(o.seed ?? 1), grid = Array.from({ length: W * 7 }, () => 1 + Math.floor(r() * 4));
+      return (x, y) => grid[x * 7 + y];
+    }
+    case "pulse": {
+      const beat = [4, 4, 4, 4, 3, 4, 4, 4, 0, 6, 4, 4, 4];
+      const row = (x) => beat[(x % beat.length + beat.length) % beat.length];
+      return (x, y) => {
+        const a = row(x - 1), b = row(x);
+        return y >= Math.min(a, b) && y <= Math.max(a, b) && (y === b || x > 0) ? 4 : 1;
+      };
+    }
+    case "text": {
+      const t = (o.text ?? "").toUpperCase();
+      if (!t.trim())
+        throw new Error("text mode needs --text WORD");
+      let bmp = bitmap(t, 2);
+      if (bmp[0].length > full)
+        bmp = bitmap(t, 1);
+      if (bmp[0].length > full)
+        throw new Error(`"${t}" is too long: up to 8 characters fit in a year`);
+      const tw = bmp[0].length, x0 = Math.floor((full - tw) / 2) + shift;
+      return (x, y) => x - x0 >= 0 && x - x0 < tw && bmp[y][x - x0] ? 4 : 1;
+    }
+    default:
+      return sprites(ROWS[mode] ?? ["flower"], full, shift);
+  }
+}
+
+// src/gitgreen.ts
+var args = process.argv.slice(2);
+var cmd = args[0];
+var opt = (name) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+var text = (opt("text") ?? "").toUpperCase();
+var mode = opt("mode") ?? (text ? "text" : "");
+var repo = opt("repo");
+var seed = Number(opt("seed") ?? 1);
+var USAGE = `gitgreen plan|paint --mode MODE [--text WORD] [--seed N] [--repo DIR]
+
+  plan    reads your graph and writes a before/after preview (DIR/gitgreen-preview.png, or ./)
+  paint   rebuilds the canvas repo in DIR; push it yourself: git -C DIR push -f origin main
+
+modes:
+${MODES.map((m) => `  ${m.padEnd(9)} ${MODE_NOTES[m]}`).join(`
+`)}`;
 function sh(file, a, input) {
   return execFileSync(file, a, { encoding: "utf8", input, maxBuffer: 1 << 28 });
 }
@@ -108,27 +230,10 @@ function canvasCounts(dir) {
     m.set(d, (m.get(d) ?? 0) + 1);
   return m;
 }
-function levels(W, full, firstShort) {
-  if (mode === "max")
-    return () => 4;
-  if (mode === "gradient")
-    return (x) => 1 + Math.min(3, Math.floor(4 * x / W));
-  if (mode === "wave")
-    return (x, y) => 1 + Math.min(3, Math.floor(4 * (0.5 + 0.5 * Math.sin(2 * Math.PI * (x / 13 + y / 9)))));
-  if (!text.trim())
-    throw new Error("text mode needs --text WORD");
-  let bmp = bitmap(text, 2);
-  if (bmp[0].length > full)
-    bmp = bitmap(text, 1);
-  if (bmp[0].length > full)
-    throw new Error(`"${text}" is too long: up to 8 characters fit in a year`);
-  const tw = bmp[0].length, x0 = Math.floor((full - tw) / 2) + (firstShort ? 1 : 0);
-  return (x, y) => x - x0 >= 0 && x - x0 < tw && bmp[y][x - x0] ? 4 : 1;
-}
 function plan() {
   const cal = calendar(), mine = canvasCounts(repo);
   const W = cal.weeks.length, full = cal.weeks.filter((w) => w.length === 7).length;
-  const lv = levels(W, full, cal.weeks[0].length < 7);
+  const lv = levels(mode, { text, seed }, W, full, cal.weeks[0].length < 7);
   const cells = cal.weeks.flatMap((w, x) => w.map((d, i) => {
     const y = 7 - w.length + i;
     return { ...d, x, y, other: Math.max(0, d.count - (mine.get(d.date) ?? 0)), level: lv(x, y), add: 0 };
@@ -181,7 +286,7 @@ function paint(p) {
   if (!existsSync(`${repo}/.git`))
     sh("git", ["-C", repo, "init", "-q", "-b", "main"]);
   const who = `${p.cal.login} <${p.cal.id}+${p.cal.login}@users.noreply.github.com>`;
-  const label = mode === "text" ? text : mode;
+  const label = mode === "text" ? text : mode === "random" ? `random ${seed}` : mode;
   const parts = [];
   for (const c of [...p.cells].sort((a, b) => a.date.localeCompare(b.date)))
     for (let k = 0;k < c.add; k++) {

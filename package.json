@@ -1,7 +1,7 @@
 {
   "name": "gitgreen",
-  "version": "0.1.0",
-  "description": "Paint your GitHub contribution graph: your name, max green, a gradient or a wave.",
+  "version": "0.2.0",
+  "description": "Paint your GitHub contribution graph: your name, max green, gradients, waves, smileys, flowers and more.",
   "type": "module",
   "bin": { "gitgreen": "dist/gitgreen.mjs" },
   "files": ["dist"],
