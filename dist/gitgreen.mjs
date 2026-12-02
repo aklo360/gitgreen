@@ -20,7 +20,8 @@ var MODES = [
   "hearts",
   "stars",
   "diamonds",
-  "mix"
+  "mix",
+  "arcade"
 ];
 var MODE_NOTES = {
   text: "your word in the brightest green on a light-green year (A-Z, 0-9, space; up to 8 characters)",
@@ -36,7 +37,8 @@ var MODE_NOTES = {
   hearts: "a row of hearts",
   stars: "a row of stars",
   diamonds: "a row of diamonds, bright at the edges",
-  mix: "flowers, smileys, hearts, stars and diamonds, side by side"
+  mix: "flowers, smileys, hearts, stars and diamonds, side by side",
+  arcade: "8-bit sprites: a robot, a rocket, a cat, a coin, a key and a crown"
 };
 var FONT = {
   A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
@@ -98,7 +100,13 @@ var SPRITES = {
   smiley: ["..444..", ".44444.", "4414144", "4444444", "4144414", ".41114.", "..444.."],
   heart: [".......", ".44.44.", "4444444", "4444444", ".44444.", "..444..", "...4..."],
   star: ["...4...", "..444..", "4444444", ".44444.", "..444..", ".44.44.", ".4...4."],
-  diamond: ["...4...", "..434..", ".43234.", "4321234", ".43234.", "..434..", "...4..."]
+  diamond: ["...4...", "..434..", ".43234.", "4321234", ".43234.", "..434..", "...4..."],
+  robot: ["...4...", ".44444.", ".41414.", ".44444.", "..333..", ".33333.", ".3...3."],
+  rocket: ["..4..", ".444.", ".424.", ".444.", "44444", "4.3.4", "..3.."],
+  cat: ["4.....4", "44...44", "4444444", "4414144", "4444444", "4441444", ".44444."],
+  coin: [".444.", "42324", "42324", "42324", "42324", "42324", ".444."],
+  key: [".444.", "4...4", ".444.", "..4..", "..44.", "..4..", "..44."],
+  crown: [".......", "4..4..4", "44.4.44", "4444444", "4344434", "4444444", "......."]
 };
 var ROWS = {
   flowers: ["flower"],
@@ -106,7 +114,8 @@ var ROWS = {
   hearts: ["heart"],
   stars: ["star"],
   diamonds: ["diamond"],
-  mix: ["flower", "smiley", "heart", "star", "diamond"]
+  mix: ["flower", "smiley", "heart", "star", "diamond"],
+  arcade: ["robot", "rocket", "cat", "coin", "key", "crown"]
 };
 function sprites(names, full, shift) {
   const placed = [];

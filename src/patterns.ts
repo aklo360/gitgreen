@@ -2,7 +2,7 @@
 // (brightest). Pure, so the CLI and any preview can share it.
 
 export const MODES = ["text", "max", "gradient", "wave", "stripes", "checker", "random", "pulse",
-  "flowers", "smileys", "hearts", "stars", "diamonds", "mix"] as const;
+  "flowers", "smileys", "hearts", "stars", "diamonds", "mix", "arcade"] as const;
 export type Mode = (typeof MODES)[number];
 export const MODE_NOTES: Record<Mode, string> = {
   text: "your word in the brightest green on a light-green year (A-Z, 0-9, space; up to 8 characters)",
@@ -19,6 +19,7 @@ export const MODE_NOTES: Record<Mode, string> = {
   stars: "a row of stars",
   diamonds: "a row of diamonds, bright at the edges",
   mix: "flowers, smileys, hearts, stars and diamonds, side by side",
+  arcade: "8-bit sprites: a robot, a rocket, a cat, a coin, a key and a crown",
 };
 
 // ---- a 5x7 pixel font, one string per row
@@ -66,10 +67,17 @@ const SPRITES: Record<string, string[]> = {
   heart: [".......", ".44.44.", "4444444", "4444444", ".44444.", "..444..", "...4..."],
   star: ["...4...", "..444..", "4444444", ".44444.", "..444..", ".44.44.", ".4...4."],
   diamond: ["...4...", "..434..", ".43234.", "4321234", ".43234.", "..434..", "...4..."],
+  robot: ["...4...", ".44444.", ".41414.", ".44444.", "..333..", ".33333.", ".3...3."],
+  rocket: ["..4..", ".444.", ".424.", ".444.", "44444", "4.3.4", "..3.."],
+  cat: ["4.....4", "44...44", "4444444", "4414144", "4444444", "4441444", ".44444."],
+  coin: [".444.", "42324", "42324", "42324", "42324", "42324", ".444."],
+  key: [".444.", "4...4", ".444.", "..4..", "..44.", "..4..", "..44."],
+  crown: [".......", "4..4..4", "44.4.44", "4444444", "4344434", "4444444", "......."],
 };
 const ROWS: Partial<Record<Mode, string[]>> = {
   flowers: ["flower"], smileys: ["smiley"], hearts: ["heart"], stars: ["star"], diamonds: ["diamond"],
   mix: ["flower", "smiley", "heart", "star", "diamond"],
+  arcade: ["robot", "rocket", "cat", "coin", "key", "crown"],
 };
 type Draw = (x: number, y: number) => number;
 // sprites left to right, two weeks apart, centred on the full weeks

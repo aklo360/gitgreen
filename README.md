@@ -1,6 +1,6 @@
 # Git Green
 
-Paint your GitHub contribution graph. Git Green writes backdated commits into a repo of your own, so your graph shows your name, a whole year of green, a gradient, smiley faces and more.
+Paint your GitHub contribution graph. Git Green writes backdated commits into a repo of your own, so your graph shows your name, a whole year of green, a gradient, smiley faces, 8-bit sprites and more.
 
 ![AKLO painted on a real graph](docs/modes/text.png)
 
@@ -44,6 +44,7 @@ Pick one with `--mode`. Each picture is the mode on the same real graph.
 | `stars` | A row of stars.<br>![stars](docs/modes/stars.png) |
 | `diamonds` | A row of diamonds, bright at the edges.<br>![diamonds](docs/modes/diamonds.png) |
 | `mix` | Flowers, smileys, hearts, stars and diamonds, side by side.<br>![mix](docs/modes/mix.png) |
+| `arcade` | 8-bit sprites: a robot, a rocket, a cat, a coin, a key and a crown.<br>![arcade](docs/modes/arcade.png) |
 
 ## How it works
 
