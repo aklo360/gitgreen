@@ -1,6 +1,6 @@
 # Git Green
 
-Paint your GitHub contribution graph. Git Green writes backdated commits into a repo of your own, so your graph shows your name (or any word), a whole year of green, smiley faces, 8-bit aliens, Pong, the Game of Life and more.
+Paint your GitHub contribution graph. Git Green writes backdated commits into a repo of your own, so your graph shows your name (or any word), a whole year of green, smiley faces, 8-bit aliens and more.
 
 ![AKLO painted on a real graph](docs/modes/text.png)
 
@@ -46,9 +46,6 @@ Pick one with `--mode`. Each picture is the mode on the same real graph.
 | `mix` | Flowers, smileys, hearts, stars and diamonds, side by side.<br>![mix](docs/modes/mix.png) |
 | `arcade` | 8-bit sprites: a robot, a rocket, a cat, a coin, a key and a crown.<br>![arcade](docs/modes/arcade.png) |
 | `aliens` | A fleet of 8-bit aliens: a cyclops, a saucer and a bug.<br>![aliens](docs/modes/aliens.png) |
-| `pong` | A frame of Pong: two paddles, the net and the ball with its trail.<br>![pong](docs/modes/pong.png) |
-| `gliders` | Game of Life gliders and spaceships. The glider is the hacker emblem.<br>![gliders](docs/modes/gliders.png) |
-| `life` | Real Game of Life: a random start (`--seed N`) run for `--gen N` generations, 10 by default, on a board that wraps at the edges.<br>![life](docs/modes/life.png) |
 
 ## How it works
 

@@ -2,7 +2,7 @@
 // (brightest). Pure, so the CLI and any preview can share it.
 
 export const MODES = ["text", "max", "gradient", "wave", "stripes", "checker", "random", "pulse",
-  "flowers", "smileys", "hearts", "stars", "diamonds", "mix", "arcade", "aliens", "pong", "gliders", "life"] as const;
+  "flowers", "smileys", "hearts", "stars", "diamonds", "mix", "arcade", "aliens"] as const;
 export type Mode = (typeof MODES)[number];
 export const MODE_NOTES: Record<Mode, string> = {
   text: "your word in the brightest green on a light-green year (A-Z, 0-9, space; up to 8 characters)",
@@ -21,9 +21,6 @@ export const MODE_NOTES: Record<Mode, string> = {
   mix: "flowers, smileys, hearts, stars and diamonds, side by side",
   arcade: "8-bit sprites: a robot, a rocket, a cat, a coin, a key and a crown",
   aliens: "a fleet of 8-bit aliens: a cyclops, a saucer and a bug",
-  pong: "a frame of Pong: two paddles, the net and a ball with its trail",
-  gliders: "Game of Life gliders and spaceships (the glider is the hacker emblem)",
-  life: "real Game of Life: a random start (--seed N) run for --gen generations (default 10)",
 };
 
 // ---- a 5x7 pixel font, one string per row
@@ -80,15 +77,12 @@ const SPRITES: Record<string, string[]> = {
   cyclops: ["..444..", ".44444.", "4411144", "4413144", "4411144", ".44444.", "4.4.4.4"],
   saucer: [".......", "..444..", ".43334.", "4444444", "4242424", ".44444.", "..3.3.."],
   bug: ["4.....4", ".4...4.", "..444..", ".41414.", ".44444.", "..4.4..", ".4...4."],
-  glider: ["...", "...", ".4.", "..4", "444", "...", "..."],
-  lwss: [".....", ".4..4", "4....", "4...4", "4444.", ".....", "....."],
 };
 const ROWS: Partial<Record<Mode, string[]>> = {
   flowers: ["flower"], smileys: ["smiley"], hearts: ["heart"], stars: ["star"], diamonds: ["diamond"],
   mix: ["flower", "smiley", "heart", "star", "diamond"],
   arcade: ["robot", "rocket", "cat", "coin", "key", "crown"],
   aliens: ["cyclops", "saucer", "bug"],
-  gliders: ["glider", "lwss"],
 };
 type Draw = (x: number, y: number) => number;
 // sprites left to right, two weeks apart, centred on the full weeks
@@ -119,7 +113,7 @@ function mulberry32(seed: number) {               // a small seeded random gener
 }
 
 // W: weeks on the graph; full: weeks with all 7 days; firstShort: the first week starts mid-week
-export function levels(mode: Mode, o: { text?: string; seed?: number; gen?: number }, W: number, full: number, firstShort: boolean): Draw {
+export function levels(mode: Mode, o: { text?: string; seed?: number }, W: number, full: number, firstShort: boolean): Draw {
   const shift = firstShort ? 1 : 0;
   switch (mode) {
     case "max": return () => 4;
@@ -138,30 +132,6 @@ export function levels(mode: Mode, o: { text?: string; seed?: number; gen?: numb
         const a = row(x - 1), b = row(x);
         return y >= Math.min(a, b) && y <= Math.max(a, b) && (y === b || x > 0) ? 4 : 1;
       };
-    }
-    case "pong": {                                // paddles, a dashed net, a ball with a fading trail
-      const net = Math.floor(W / 2), ball = [Math.floor(W * 0.68), 2];
-      const trail = [[-1, 1, 3], [-2, 2, 3], [-3, 3, 2], [-4, 4, 2]];
-      return (x, y) => {
-        if ((x === 2 && y >= 1 && y <= 3) || (x === W - 3 && y >= 3 && y <= 5)) return 4;
-        if (x === ball[0] && y === ball[1]) return 4;
-        for (const [dx, dy, l] of trail) if (x === ball[0] + dx && y === ball[1] + dy) return l;
-        return x === net && y % 2 === 0 ? 3 : 1;
-      };
-    }
-    case "life": {                                // Conway's rules on a W x 7 board that wraps at the edges
-      const r = mulberry32(o.seed ?? 1);
-      let g = Array.from({ length: W * 7 }, () => r() < 0.35);
-      for (let n = 0; n < (o.gen ?? 10); n++) {
-        g = g.map((alive, i) => {
-          const x = Math.floor(i / 7), y = i % 7;
-          let k = 0;
-          for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++)
-            if ((dx || dy) && g[((x + dx + W) % W) * 7 + ((y + dy + 7) % 7)]) k++;
-          return k === 3 || (alive && k === 2);
-        });
-      }
-      return (x, y) => (g[x * 7 + y] ? 4 : 1);
     }
     case "text": {
       const t = (o.text ?? "").toUpperCase();
