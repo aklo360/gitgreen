@@ -60,12 +60,16 @@ const FONT: Record<string, string[]> = {
   "8": [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."], "9": [".###.", "#...#", "#...#", ".####", "....#", "....#", ".###."],
   " ": ["...", "...", "...", "...", "...", "...", "..."],
 };
+// a letter open on its right (L, F, T, J: one square or none in its last column) sits a square closer to the next
+const openRight = (g: string[]) => g.filter((line) => line.at(-1) === "#").length <= 1;
 function bitmap(s: string, gap: number): boolean[][] {     // 7 rows (Sunday..Saturday) x width
   const rows: boolean[][] = Array.from({ length: 7 }, () => []);
   [...s].forEach((ch, i) => {
     const g = FONT[ch];
     if (!g) throw new Error(`no glyph for "${ch}": use A-Z, 0-9 and spaces`);
-    if (i) rows.forEach((r) => r.push(...Array(gap).fill(false)));
+    const prev = FONT[[...s][i - 1]];
+    const kern = prev && ch !== " " && [...s][i - 1] !== " " && openRight(prev) ? 1 : 0;
+    if (i) rows.forEach((r) => r.push(...Array(Math.max(1, gap - kern)).fill(false)));
     g.forEach((line, y) => rows[y].push(...[...line].map((c) => c === "#")));
   });
   return rows;

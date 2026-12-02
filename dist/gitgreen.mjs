@@ -62,14 +62,17 @@ var FONT = {
   "9": [".###.", "#...#", "#...#", ".####", "....#", "....#", ".###."],
   " ": ["...", "...", "...", "...", "...", "...", "..."]
 };
+var openRight = (g) => g.filter((line) => line.at(-1) === "#").length <= 1;
 function bitmap(s, gap) {
   const rows = Array.from({ length: 7 }, () => []);
   [...s].forEach((ch, i) => {
     const g = FONT[ch];
     if (!g)
       throw new Error(`no glyph for "${ch}": use A-Z, 0-9 and spaces`);
+    const prev = FONT[[...s][i - 1]];
+    const kern = prev && ch !== " " && [...s][i - 1] !== " " && openRight(prev) ? 1 : 0;
     if (i)
-      rows.forEach((r) => r.push(...Array(gap).fill(false)));
+      rows.forEach((r) => r.push(...Array(Math.max(1, gap - kern)).fill(false)));
     g.forEach((line, y) => rows[y].push(...[...line].map((c) => c === "#")));
   });
   return rows;
