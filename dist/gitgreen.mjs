@@ -21,7 +21,11 @@ var MODES = [
   "stars",
   "diamonds",
   "mix",
-  "arcade"
+  "arcade",
+  "aliens",
+  "pong",
+  "gliders",
+  "life"
 ];
 var MODE_NOTES = {
   text: "your word in the brightest green on a light-green year (A-Z, 0-9, space; up to 8 characters)",
@@ -38,7 +42,11 @@ var MODE_NOTES = {
   stars: "a row of stars",
   diamonds: "a row of diamonds, bright at the edges",
   mix: "flowers, smileys, hearts, stars and diamonds, side by side",
-  arcade: "8-bit sprites: a robot, a rocket, a cat, a coin, a key and a crown"
+  arcade: "8-bit sprites: a robot, a rocket, a cat, a coin, a key and a crown",
+  aliens: "a fleet of 8-bit aliens: a cyclops, a saucer and a bug",
+  pong: "a frame of Pong: two paddles, the net and a ball with its trail",
+  gliders: "Game of Life gliders and spaceships (the glider is the hacker emblem)",
+  life: "real Game of Life: a random start (--seed N) run for --gen generations (default 10)"
 };
 var FONT = {
   A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
@@ -106,7 +114,12 @@ var SPRITES = {
   cat: ["4.....4", "44...44", "4444444", "4414144", "4444444", "4441444", ".44444."],
   coin: [".444.", "42324", "42324", "42324", "42324", "42324", ".444."],
   key: [".444.", "4...4", ".444.", "..4..", "..44.", "..4..", "..44."],
-  crown: [".......", "4..4..4", "44.4.44", "4444444", "4344434", "4444444", "......."]
+  crown: [".......", "4..4..4", "44.4.44", "4444444", "4344434", "4444444", "......."],
+  cyclops: ["..444..", ".44444.", "4411144", "4413144", "4411144", ".44444.", "4.4.4.4"],
+  saucer: [".......", "..444..", ".43334.", "4444444", "4242424", ".44444.", "..3.3.."],
+  bug: ["4.....4", ".4...4.", "..444..", ".41414.", ".44444.", "..4.4..", ".4...4."],
+  glider: ["...", "...", ".4.", "..4", "444", "...", "..."],
+  lwss: [".....", ".4..4", "4....", "4...4", "4444.", ".....", "....."]
 };
 var ROWS = {
   flowers: ["flower"],
@@ -115,7 +128,9 @@ var ROWS = {
   stars: ["star"],
   diamonds: ["diamond"],
   mix: ["flower", "smiley", "heart", "star", "diamond"],
-  arcade: ["robot", "rocket", "cat", "coin", "key", "crown"]
+  arcade: ["robot", "rocket", "cat", "coin", "key", "crown"],
+  aliens: ["cyclops", "saucer", "bug"],
+  gliders: ["glider", "lwss"]
 };
 function sprites(names, full, shift) {
   const placed = [];
@@ -172,6 +187,36 @@ function levels(mode, o, W, full, firstShort) {
         return y >= Math.min(a, b) && y <= Math.max(a, b) && (y === b || x > 0) ? 4 : 1;
       };
     }
+    case "pong": {
+      const net = Math.floor(W / 2), ball = [Math.floor(W * 0.68), 2];
+      const trail = [[-1, 1, 3], [-2, 2, 3], [-3, 3, 2], [-4, 4, 2]];
+      return (x, y) => {
+        if (x === 2 && y >= 1 && y <= 3 || x === W - 3 && y >= 3 && y <= 5)
+          return 4;
+        if (x === ball[0] && y === ball[1])
+          return 4;
+        for (const [dx, dy, l] of trail)
+          if (x === ball[0] + dx && y === ball[1] + dy)
+            return l;
+        return x === net && y % 2 === 0 ? 3 : 1;
+      };
+    }
+    case "life": {
+      const r = mulberry32(o.seed ?? 1);
+      let g = Array.from({ length: W * 7 }, () => r() < 0.35);
+      for (let n = 0;n < (o.gen ?? 10); n++) {
+        g = g.map((alive, i) => {
+          const x = Math.floor(i / 7), y = i % 7;
+          let k = 0;
+          for (let dx = -1;dx <= 1; dx++)
+            for (let dy = -1;dy <= 1; dy++)
+              if ((dx || dy) && g[(x + dx + W) % W * 7 + (y + dy + 7) % 7])
+                k++;
+          return k === 3 || alive && k === 2;
+        });
+      }
+      return (x, y) => g[x * 7 + y] ? 4 : 1;
+    }
     case "text": {
       const t = (o.text ?? "").toUpperCase();
       if (!t.trim())
@@ -200,7 +245,8 @@ var text = (opt("text") ?? "").toUpperCase();
 var mode = opt("mode") ?? (text ? "text" : "");
 var repo = opt("repo");
 var seed = Number(opt("seed") ?? 1);
-var USAGE = `gitgreen plan|paint --mode MODE [--text WORD] [--seed N] [--repo DIR]
+var gen = Number(opt("gen") ?? 10);
+var USAGE = `gitgreen plan|paint --mode MODE [--text WORD] [--seed N] [--gen N] [--repo DIR]
 
   plan    reads your graph and writes a before/after preview (DIR/gitgreen-preview.png, or ./)
   paint   rebuilds the canvas repo in DIR; push it yourself: git -C DIR push -f origin main
@@ -242,7 +288,7 @@ function canvasCounts(dir) {
 function plan() {
   const cal = calendar(), mine = canvasCounts(repo);
   const W = cal.weeks.length, full = cal.weeks.filter((w) => w.length === 7).length;
-  const lv = levels(mode, { text, seed }, W, full, cal.weeks[0].length < 7);
+  const lv = levels(mode, { text, seed, gen }, W, full, cal.weeks[0].length < 7);
   const cells = cal.weeks.flatMap((w, x) => w.map((d, i) => {
     const y = 7 - w.length + i;
     return { ...d, x, y, other: Math.max(0, d.count - (mine.get(d.date) ?? 0)), level: lv(x, y), add: 0 };
@@ -297,7 +343,7 @@ function paint(p) {
   if (!existsSync(`${repo}/.git`))
     sh("git", ["-C", repo, "init", "-q", "-b", "main"]);
   const who = `${p.cal.login} <${p.cal.id}+${p.cal.login}@users.noreply.github.com>`;
-  const label = mode === "text" ? text : mode === "random" ? `random ${seed}` : mode;
+  const label = mode === "text" ? text : mode === "random" ? `random ${seed}` : mode === "life" ? `life ${seed}/${gen}` : mode;
   const parts = [];
   for (const c of [...p.cells].sort((a, b) => a.date.localeCompare(b.date)))
     for (let k = 0;k < c.add; k++) {

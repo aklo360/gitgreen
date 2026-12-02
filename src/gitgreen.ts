@@ -27,8 +27,9 @@ const text = (opt("text") ?? "").toUpperCase();
 const mode = (opt("mode") ?? (text ? "text" : "")) as Mode;
 const repo = opt("repo");
 const seed = Number(opt("seed") ?? 1);
+const gen = Number(opt("gen") ?? 10);
 
-const USAGE = `gitgreen plan|paint --mode MODE [--text WORD] [--seed N] [--repo DIR]
+const USAGE = `gitgreen plan|paint --mode MODE [--text WORD] [--seed N] [--gen N] [--repo DIR]
 
   plan    reads your graph and writes a before/after preview (DIR/gitgreen-preview.png, or ./)
   paint   rebuilds the canvas repo in DIR; push it yourself: git -C DIR push -f origin main
@@ -64,7 +65,7 @@ function canvasCounts(dir: string | undefined): Map<string, number> {   // the c
 function plan() {
   const cal = calendar(), mine = canvasCounts(repo);
   const W = cal.weeks.length, full = cal.weeks.filter((w) => w.length === 7).length;
-  const lv = levels(mode, { text, seed }, W, full, cal.weeks[0].length < 7);
+  const lv = levels(mode, { text, seed, gen }, W, full, cal.weeks[0].length < 7);
   const cells: Cell[] = cal.weeks.flatMap((w, x) => w.map((d, i) => {
     const y = 7 - w.length + i;                                              // a short first week lacks its early days
     return { ...d, x, y, other: Math.max(0, d.count - (mine.get(d.date) ?? 0)), level: lv(x, y), add: 0 };
@@ -113,7 +114,7 @@ function paint(p: ReturnType<typeof plan>) {
   mkdirSync(repo, { recursive: true });
   if (!existsSync(`${repo}/.git`)) sh("git", ["-C", repo, "init", "-q", "-b", "main"]);
   const who = `${p.cal.login} <${p.cal.id}+${p.cal.login}@users.noreply.github.com>`;
-  const label = mode === "text" ? text : mode === "random" ? `random ${seed}` : mode;
+  const label = mode === "text" ? text : mode === "random" ? `random ${seed}` : mode === "life" ? `life ${seed}/${gen}` : mode;
   const parts: string[] = [];
   for (const c of [...p.cells].sort((a, b) => a.date.localeCompare(b.date))) for (let k = 0; k < c.add; k++) {
     const t = Math.floor(Date.parse(`${c.date}T12:00:00Z`) / 1000) + k;     // one second apart, same day in every zone
