@@ -69,6 +69,10 @@ function plan() {
     const y = 7 - w.length + i;                                              // a short first week lacks its early days
     return { ...d, x, y, other: Math.max(0, d.count - (mine.get(d.date) ?? 0)), level: lv(x, y), add: 0 };
   }));
+  // GitHub counts a push some minutes to a day later. Until then the graph and the canvas disagree, and a plan made from
+  // them would be wrong, so stop and say so.
+  if (cells.some((c) => (mine.get(c.date) ?? 0) > c.count))
+    throw new Error("GitHub hasn't counted your last canvas push yet (it can take minutes to a day); run this again once your graph shows it");
   const busiest = Math.max(1, ...cells.map((c) => c.other));
   // max: everything at your busiest day reads as the top. Otherwise the top is 4x it, so any real day stays lightest.
   const top = mode === "max" ? busiest : 4 * busiest + 4;

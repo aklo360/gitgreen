@@ -238,6 +238,8 @@ function plan() {
     const y = 7 - w.length + i;
     return { ...d, x, y, other: Math.max(0, d.count - (mine.get(d.date) ?? 0)), level: lv(x, y), add: 0 };
   }));
+  if (cells.some((c) => (mine.get(c.date) ?? 0) > c.count))
+    throw new Error("GitHub hasn't counted your last canvas push yet (it can take minutes to a day); run this again once your graph shows it");
   const busiest = Math.max(1, ...cells.map((c) => c.other));
   const top = mode === "max" ? busiest : 4 * busiest + 4;
   const target = [0, 1, Math.ceil(0.375 * top), Math.ceil(0.625 * top), top];
