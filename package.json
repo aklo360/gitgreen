@@ -1,0 +1,14 @@
+{
+  "name": "gitgreen",
+  "version": "0.1.0",
+  "description": "Paint your GitHub contribution graph: your name, max green, a gradient or a wave.",
+  "type": "module",
+  "bin": { "gitgreen": "dist/gitgreen.mjs" },
+  "files": ["dist"],
+  "scripts": { "build": "bun build src/gitgreen.ts --target node --outfile dist/gitgreen.mjs && chmod +x dist/gitgreen.mjs" },
+  "engines": { "node": ">=22.2" },
+  "repository": { "type": "git", "url": "git+https://github.com/aklo360/gitgreen.git" },
+  "keywords": ["github", "contributions", "contribution-graph", "git", "cli"],
+  "author": "AKLO Labs",
+  "license": "MIT"
+}
