@@ -328,7 +328,7 @@ ${body}
   sh("git", ["-C", repo, "fast-import", "--quiet", "--force"], parts.join(""));
   sh("git", ["-C", repo, "reset", "-q", "--hard", "main"]);
   console.log(`painted ${parts.length / 2} commits into ${repo}, head ${sh("git", ["-C", repo, "rev-parse", "--short", "HEAD"]).trim()}`);
-  console.log(`next: git -C ${repo} push -f origin main   (add a remote first, to a repo of your own)`);
+  console.log(`next: git -C ${repo} push -f origin main   (to a repo of your own; to repaint, see "Repainting" in the README)`);
 }
 try {
   if (cmd !== "plan" && cmd !== "paint" || !MODES.includes(mode)) {

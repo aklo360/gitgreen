@@ -53,8 +53,22 @@ Pick one with `--mode`. Each picture is the mode on the same real graph.
 - The commits go to a separate canvas repo. A private repo works if your profile shows private contributions (the Contribution settings menu above your graph).
 - Each commit is dated noon UTC and authored with your GitHub noreply address, so it counts toward your graph.
 - Git Green owns the canvas repo's history and rebuilds it on every run, with fixed dates, text and author. Run it twice and you get the same commits, so the second push changes nothing.
-- The graph scrolls one column a week, so a word drifts left. Run `paint` and push again to re-centre it; the force-push replaces the old canvas.
+- The graph scrolls one column a week, so a word drifts left. To re-centre it, or to switch modes, repaint as below.
 - Your yearly total goes up by every commit Git Green adds, and `plan` prints that number first. Busy accounts need a lot of commits: on a graph whose busiest day was 173, the word AKLO took 41,047.
+
+## Repainting
+
+GitHub keeps counting commits that a force-push removed, for a while at least: after one repaint the old picture was still on the graph 40 minutes later. So replace the canvas repo instead of force-pushing over it:
+
+```sh
+gh repo delete gitgreen-canvas --yes          # the old picture leaves your graph
+# wait until your graph no longer shows it, then:
+npx github:aklo360/gitgreen paint --mode MODE --repo ~/gitgreen-canvas
+gh repo create gitgreen-canvas --private
+git -C ~/gitgreen-canvas push -f origin main
+```
+
+If you paint before GitHub has caught up, Git Green stops and says so.
 
 ## License
 

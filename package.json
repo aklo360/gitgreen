@@ -1,6 +1,6 @@
 {
   "name": "gitgreen",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Paint your GitHub contribution graph: any word, max green, gradients, smileys, 8-bit aliens and more.",
   "type": "module",
   "bin": { "gitgreen": "dist/gitgreen.mjs" },
